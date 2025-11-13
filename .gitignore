@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+logs/*.log
+*.log
+
+# Config backups
+config/*.bak
+
+# Audio files (users add their own)
+audio/samples/*.mp3
+audio/samples/*.wav
+audio/samples/*.ogg
+audio/samples/*.flac
+!audio/samples/README.md
+
+# Streamlit
+.streamlit/
+
+# OS
+Thumbs.db
+.DS_Store
