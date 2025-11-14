@@ -1,4 +1,27 @@
 {
-    "audio_device": null,
-    "schedules": []
+    "audio_device": "Speaker / Headphone (Realtek(R) (ID: 4)",
+    "schedules": [
+        {
+            "time": "hourly",
+            "type": "tts",
+            "content": "hourly",
+            "repeat": "hourly",
+            "repeat_count": 1,
+            "order": 2,
+            "enabled": true,
+            "id": "c1b90a2b-02a0-4f7c-9cfc-e7515955aca9",
+            "created_at": "2025-11-14T06:29:00.787271"
+        },
+        {
+            "time": "07:00",
+            "type": "audio_file",
+            "content": "audio\\samples\\bell.mp3",
+            "repeat": "daily",
+            "repeat_count": 7,
+            "order": 1,
+            "enabled": true,
+            "id": "e45b3682-5c95-4538-9b8d-b33cf297b009",
+            "created_at": "2025-11-14T06:29:42.126336"
+        }
+    ]
 }

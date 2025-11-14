@@ -96,7 +96,7 @@ def device_setup_page():
     )
 
     # Test and save buttons
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
 
     with col1:
         if st.button("🔊 Test Audio", use_container_width=True):
@@ -113,6 +113,13 @@ def device_setup_page():
                 st.success(f"✅ Device saved: {selected_device}")
             else:
                 st.error("❌ Failed to set device")
+
+    with col3:
+        if st.button("⏹️ Stop Audio", use_container_width=True):
+            if audio_manager.stop_audio():
+                st.success("✅ Audio stopped!")
+            else:
+                st.info("ℹ️ No audio playing")
 
     # Show device details
     st.markdown("---")
@@ -145,7 +152,7 @@ def schedule_manager_page():
 
     # Display schedules in a table with actions
     for idx, schedule in enumerate(schedules):
-        col1, col2, col3, col4, col5, col6 = st.columns([2, 2, 2, 3, 1, 1])
+        col1, col2, col3, col4, col5, col6, col7 = st.columns([1.5, 1.5, 1.5, 2, 1, 1, 1])
 
         with col1:
             st.write(f"**{schedule.get('time', 'N/A')}**")
@@ -155,14 +162,15 @@ def schedule_manager_page():
             st.write(f"*{schedule_type.upper()}*")
 
         with col3:
-            repeat = schedule.get('repeat', 'N/A')
-            st.write(f"🔁 {repeat}")
+            repeat_count = schedule.get('repeat_count', 1)
+            order = schedule.get('order', 1)
+            st.write(f"🔔 x{repeat_count} | 📍 #{order}")
 
         with col4:
             content = schedule.get('content', 'N/A')
             # Truncate long content
-            if len(content) > 40:
-                content = content[:40] + "..."
+            if len(content) > 30:
+                content = content[:30] + "..."
             st.write(content)
 
         with col5:
@@ -172,16 +180,22 @@ def schedule_manager_page():
                 st.success("Played!")
 
         with col6:
+            # Edit button (placeholder for future edit functionality)
+            if st.button("✏️", key=f"edit_{idx}"):
+                st.info("Edit functionality coming soon")
+
+        with col7:
             # Delete button
             if st.button("🗑️", key=f"delete_{idx}"):
                 config_manager.delete_schedule(schedule.get('id'))
                 announcement_scheduler.load_schedules()
                 st.rerun()
 
-        # Show enabled/disabled status
+        # Show enabled/disabled status and details
         enabled = schedule.get('enabled', True)
         status_color = "🟢" if enabled else "🔴"
-        st.caption(f"{status_color} {'Enabled' if enabled else 'Disabled'}")
+        repeat = schedule.get('repeat', 'N/A')
+        st.caption(f"{status_color} {'Enabled' if enabled else 'Disabled'} | 🔁 {repeat}")
 
         st.markdown("---")
 
@@ -200,11 +214,19 @@ def add_schedule_form():
     if schedule_type == "Hourly Time Announcement (TTS)":
         st.info("This will announce the current time every hour on the hour (e.g., 'It is now 3 PM')")
 
+        col1, col2 = st.columns(2)
+        with col1:
+            repeat_count = st.number_input("Play Count", min_value=1, value=1, help="How many times to play (e.g., 5 for 5 o'clock)")
+        with col2:
+            order = st.number_input("Order", min_value=1, value=1, help="Execution order when multiple schedules trigger at same time")
+
         schedule_data = {
             "time": "hourly",
             "type": "tts",
             "content": "hourly",
             "repeat": "hourly",
+            "repeat_count": int(repeat_count),
+            "order": int(order),
             "enabled": True
         }
 
@@ -223,12 +245,20 @@ def add_schedule_form():
             help="Example: 'Attention please, it is now {time}'"
         )
 
+        col1, col2 = st.columns(2)
+        with col1:
+            repeat_count = st.number_input("Play Count", min_value=1, value=1, help="How many times to play", key="tts_count")
+        with col2:
+            order = st.number_input("Order", min_value=1, value=1, help="Execution order when multiple schedules trigger at same time", key="tts_order")
+
         if time_input and text_input:
             schedule_data = {
                 "time": time_input.strftime("%H:%M"),
                 "type": "tts",
                 "content": text_input,
                 "repeat": repeat,
+                "repeat_count": int(repeat_count),
+                "order": int(order),
                 "enabled": True
             }
 
@@ -260,11 +290,19 @@ def add_schedule_form():
                 else:
                     st.error(f"❌ {message}")
 
+                col1, col2 = st.columns(2)
+                with col1:
+                    repeat_count = st.number_input("Play Count", min_value=1, value=1, help="How many times to play (e.g., 5 for bell ringing)", key="audio_count")
+                with col2:
+                    order = st.number_input("Order", min_value=1, value=1, help="Execution order when multiple schedules trigger at same time", key="audio_order")
+
                 schedule_data = {
                     "time": time_input.strftime("%H:%M"),
                     "type": "audio_file",
                     "content": selected_file,
                     "repeat": repeat,
+                    "repeat_count": int(repeat_count),
+                    "order": int(order),
                     "enabled": True
                 }
         else:

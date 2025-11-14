@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import threading
 import time
+import subprocess
+import sys
 
 # Try to import sounddevice (may not work in environments without PortAudio)
 try:
@@ -34,6 +36,7 @@ class AudioManager:
     def __init__(self):
         self.current_device = None
         self.tts_engine = None
+        self.active_process = None  # Track current TTS subprocess
         self._init_tts()
 
     def _init_tts(self):
@@ -148,23 +151,78 @@ class AudioManager:
             bool: True if successful, False otherwise
         """
         try:
-            if not self.tts_engine:
-                print("TTS engine not initialized")
+            # Cancel any currently running TTS
+            self.stop_audio()
+
+            # Use subprocess to run TTS in an isolated process to avoid pyttsx3 event loop conflicts
+            tts_script = f"""
+import pyttsx3
+engine = pyttsx3.init()
+engine.setProperty('rate', 150)
+engine.setProperty('volume', 1.0)
+engine.say({repr(text)})
+engine.runAndWait()
+"""
+
+            self.active_process = subprocess.Popen(
+                [sys.executable, '-c', tts_script],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True
+            )
+
+            # Wait for process with timeout
+            try:
+                stdout, stderr = self.active_process.communicate(timeout=30)
+                self.active_process = None
+
+                if self.active_process is None or self.active_process.returncode == 0:
+                    return True
+                else:
+                    print(f"TTS subprocess error: {stderr}")
+                    return False
+            except subprocess.TimeoutExpired:
+                print(f"TTS subprocess timeout (>30s), terminating...")
+                self.active_process.kill()
+                self.active_process = None
                 return False
-
-            # Run TTS in a separate thread to avoid blocking
-            def speak():
-                self.tts_engine.say(text)
-                self.tts_engine.runAndWait()
-
-            tts_thread = threading.Thread(target=speak)
-            tts_thread.start()
-            tts_thread.join(timeout=30)  # 30 second timeout
-
-            return True
 
         except Exception as e:
             print(f"Error with TTS: {e}")
+            self.active_process = None
+            return False
+
+    def stop_audio(self):
+        """
+        Stop any currently playing audio (TTS or file)
+
+        Returns:
+            bool: True if something was stopped, False otherwise
+        """
+        try:
+            # Kill any active TTS subprocess
+            if self.active_process and self.active_process.poll() is None:
+                print("Stopping active TTS audio...")
+                self.active_process.terminate()
+                try:
+                    self.active_process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    print("Force killing TTS process...")
+                    self.active_process.kill()
+                    self.active_process.wait()
+                self.active_process = None
+                return True
+
+            # Stop pygame audio file playback
+            if pygame.mixer.music.get_busy():
+                print("Stopping audio file playback...")
+                pygame.mixer.music.stop()
+                return True
+
+            return False
+        except Exception as e:
+            print(f"Error stopping audio: {e}")
+            self.active_process = None
             return False
 
     def test_device(self, device_name=None):
@@ -182,7 +240,7 @@ class AudioManager:
                 self.set_device(device_name)
 
             # Test with TTS
-            test_message = "Audio test successful. This device is working correctly."
+            test_message = "Audio test successful."
             return self.play_tts(test_message)
 
         except Exception as e:

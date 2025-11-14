@@ -73,7 +73,25 @@ class AnnouncementScheduler:
             # Get enabled schedules from config
             schedules = config_manager.get_enabled_schedules()
 
+            # Sort schedules by time, then by order for execution
+            # This groups schedules by trigger time and orders them
+            schedules_by_time = {}
             for schedule in schedules:
+                time_key = schedule.get('time')
+                if time_key not in schedules_by_time:
+                    schedules_by_time[time_key] = []
+                schedules_by_time[time_key].append(schedule)
+
+            # Sort each time group by order
+            for time_key in schedules_by_time:
+                schedules_by_time[time_key].sort(key=lambda x: x.get('order', 1))
+
+            # Flatten back to list while maintaining order
+            ordered_schedules = []
+            for time_key in sorted(schedules_by_time.keys()):
+                ordered_schedules.extend(schedules_by_time[time_key])
+
+            for schedule in ordered_schedules:
                 self._add_job(schedule)
 
             logger.info(f"Loaded {len(schedules)} schedules")
@@ -156,65 +174,73 @@ class AnnouncementScheduler:
             schedule_id = schedule.get('id')
             announcement_type = schedule.get('type')
             content = schedule.get('content')
+            repeat_count = schedule.get('repeat_count', 1)
 
-            logger.info(f"Executing announcement: {schedule_id} - {announcement_type}")
+            logger.info(f"Executing announcement: {schedule_id} - {announcement_type} (x{repeat_count})")
 
             # Update last announcement time
             self.last_announcement = {
                 'time': datetime.now().isoformat(),
                 'schedule_id': schedule_id,
-                'type': announcement_type
+                'type': announcement_type,
+                'repeat_count': repeat_count
             }
 
-            # Execute based on type
-            if announcement_type == 'audio_file':
-                success = audio_manager.play_audio_file(content)
-                if success:
-                    logger.info(f"Successfully played audio file: {content}")
-                else:
-                    logger.error(f"Failed to play audio file: {content}")
+            # Execute based on type - repeat based on repeat_count
+            for play_count in range(repeat_count):
+                if play_count > 0:
+                    # Add small delay between repeats (500ms)
+                    import time as time_module
+                    time_module.sleep(0.5)
 
-            elif announcement_type == 'tts':
-                # For hourly announcements, generate time message
-                if schedule.get('time') == 'hourly' or schedule.get('repeat') == 'hourly':
-                    current_hour = datetime.now().hour
-                    current_minute = datetime.now().minute
-
-                    # Convert 24-hour to 12-hour format
-                    if current_hour == 0:
-                        hour_12 = 12
-                        period = "AM"
-                    elif current_hour < 12:
-                        hour_12 = current_hour
-                        period = "AM"
-                    elif current_hour == 12:
-                        hour_12 = 12
-                        period = "PM"
+                if announcement_type == 'audio_file':
+                    success = audio_manager.play_audio_file(content)
+                    if success:
+                        logger.info(f"Successfully played audio file [{play_count + 1}/{repeat_count}]: {content}")
                     else:
-                        hour_12 = current_hour - 12
-                        period = "PM"
+                        logger.error(f"Failed to play audio file [{play_count + 1}/{repeat_count}]: {content}")
 
-                    # Generate time announcement
-                    if current_minute == 0:
-                        text = f"It is now {hour_12} {period}"
+                elif announcement_type == 'tts':
+                    # For hourly announcements, generate time message
+                    if schedule.get('time') == 'hourly' or schedule.get('repeat') == 'hourly':
+                        current_hour = datetime.now().hour
+                        current_minute = datetime.now().minute
+
+                        # Convert 24-hour to 12-hour format
+                        if current_hour == 0:
+                            hour_12 = 12
+                            period = "AM"
+                        elif current_hour < 12:
+                            hour_12 = current_hour
+                            period = "AM"
+                        elif current_hour == 12:
+                            hour_12 = 12
+                            period = "PM"
+                        else:
+                            hour_12 = current_hour - 12
+                            period = "PM"
+
+                        # Generate time announcement
+                        if current_minute == 0:
+                            text = f"It is now {hour_12} {period}"
+                        else:
+                            text = f"It is now {hour_12}:{current_minute:02d} {period}"
                     else:
-                        text = f"It is now {hour_12}:{current_minute:02d} {period}"
-                else:
-                    # Use provided text, support template variables
-                    text = content
-                    if '{hour}' in text or '{time}' in text:
-                        current_time = datetime.now().strftime('%I:%M %p')
-                        text = text.replace('{time}', current_time)
-                        text = text.replace('{hour}', str(datetime.now().hour))
+                        # Use provided text, support template variables
+                        text = content
+                        if '{hour}' in text or '{time}' in text:
+                            current_time = datetime.now().strftime('%I:%M %p')
+                            text = text.replace('{time}', current_time)
+                            text = text.replace('{hour}', str(datetime.now().hour))
 
-                success = audio_manager.play_tts(text)
-                if success:
-                    logger.info(f"Successfully played TTS: {text}")
-                else:
-                    logger.error(f"Failed to play TTS: {text}")
+                    success = audio_manager.play_tts(text)
+                    if success:
+                        logger.info(f"Successfully played TTS [{play_count + 1}/{repeat_count}]: {text}")
+                    else:
+                        logger.error(f"Failed to play TTS [{play_count + 1}/{repeat_count}]: {text}")
 
-            else:
-                logger.error(f"Unknown announcement type: {announcement_type}")
+                else:
+                    logger.error(f"Unknown announcement type: {announcement_type}")
 
         except Exception as e:
             logger.error(f"Error executing announcement: {e}")

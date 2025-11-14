@@ -1,12 +1,20 @@
-# Python
+# ===== PYTHON & VIRTUAL ENVIRONMENTS =====
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-venv/
-env/
+
+# Virtual Environments
+.venv/
 ENV/
+env/
+.venv/
+venv.bak/
+env.bak/
+
+# Distribution / packaging
 build/
 develop-eggs/
 dist/
@@ -19,40 +27,66 @@ parts/
 sdist/
 var/
 wheels/
+pip-wheel-metadata/
+share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+MANIFEST
 
-# Virtual Environment
-venv/
-ENV/
-env/
-
-# IDE
+# ===== IDE & EDITOR =====
 .vscode/
 .idea/
+.sublime-project
+.sublime-workspace
 *.swp
 *.swo
 *~
 .DS_Store
 
-# Logs
+# ===== LOGS & RUNTIME =====
 logs/*.log
 *.log
+__pycache__/
+*.pyc
 
-# Config backups
+# ===== CONFIGURATION & BACKUPS =====
 config/*.bak
+*.bak
+.env
+.env.local
+.env.*.local
 
-# Audio files (users add their own)
+# ===== AUDIO FILES (User-added samples) =====
 audio/samples/*.mp3
 audio/samples/*.wav
 audio/samples/*.ogg
 audio/samples/*.flac
+audio/samples/*.aac
+audio/samples/*.m4a
 !audio/samples/README.md
 
-# Streamlit
+# ===== STREAMLIT =====
 .streamlit/
+.streamlit_cache/
+.streamlit_cache_2/
 
-# OS
+# ===== OS-SPECIFIC =====
 Thumbs.db
 .DS_Store
+.AppleDouble
+.LSOverride
+ehthumbs.db
+
+# ===== PYTEST & TESTING =====
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ===== MISC =====
+*.tmp
+.cache/
+__pycache__
+.ipynb_checkpoints
+*.ipynb
